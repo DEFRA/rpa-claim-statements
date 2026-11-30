@@ -47,6 +47,28 @@ Two images are built from one Dockerfile (see the README): the Web application (
 | Telemetry | The UAMI named in `Telemetry__ManagedIdentityClientId` has Monitoring Metrics Publisher on Application Insights. Without it, connection-string-only ingestion needs local authentication enabled. |
 | Tracking mail | `Mail__ManagedIdentityClientId` is the client ID of a UAMI attached to **both the Web app and the Generator job**. It needs scoped permission to send as one mailbox; see below. |
 | Final PDF destination | May be an existing share owned by another team. Platform and database owners arrange mount access; UID/GID 1000 must be able to write. |
+| SITI SFTP | The `SITI FTP` row in `CS.Folders` holds the SFTP host (optionally `host:port`), user, password, remote path and file mask; the account needs read and delete rights on that folder. `Sftp__HostKeySha256` holds the server's host key fingerprint (see below) and must be set on **both the Web app and the Generator job**. Allow outbound TCP to the server's SSH port (22 unless the host names another). |
+
+### SITI SFTP host key
+
+`Sftp__HostKeySha256` is the SHA256 fingerprint of the SFTP server's host key. The application checks it each time it
+connects and refuses to send the user name and password to a server that presents a different key. It is public
+information, so it is an ordinary setting (not a Key Vault secret), and each environment's server has its own.
+
+1. **Get the value** from the owner of the SFTP server (for production, the team that runs `mgs.azure.defra.cloud`).
+   It looks like `SHA256:a+96wrLkhX1zkVGNTUA6wYueGStmms4pk/1Ej8W7/Fc`. The `SHA256:` prefix and trailing `=` are optional;
+   the comparison is case-sensitive.
+2. **Check it** from a machine that can reach the server: `ssh-keyscan -t ed25519 <host> | ssh-keygen -lf -` prints the
+   fingerprint the server presents. Compare it with the value from the owner. Do not just copy the scanned value from
+   the same network you are protecting: that only pins whatever answered the first time. If the server offers several
+   key types, the owner should confirm which one the app will see (the app accepts the key SSH negotiates).
+3. **Set it** as an environment variable on the Web app and on the Generator job in every environment where `SITI Load`
+   is `Active`.
+4. **Update it** when the server's host key changes (for example after a rebuild). Until then the SITI download fails
+   with "Host key could not be verified" and the run continues with the files already received.
+
+If the variable is missing the download fails before it connects, with a message naming `Sftp__HostKeySha256`. Both
+cases appear in the error table as "Unable to download SITI data".
 
 ### Tracking mail platform prerequisites
 
@@ -157,6 +179,7 @@ Entra portal. Never paste tokens, authorization codes or credentials into ticket
 | PDF rendering fails or times out | Memory and CPU limits on the job, the template images (BMP and WMF are rejected) and the 60-second per-statement limit. |
 | PDF output looks different from the original | Fonts and layout differ from the old renderer; compare against real statements (developer guide). |
 | Tracking mail not sent or not received | Check `Mail__Enabled` and, when enabled, `Mail__ManagedIdentityClientId`, the identity's attachment to the app or job, and the Exchange authorization. A bad `Mail__*` value does not stop startup; it appears as a warning at the end of the run. HTTP 202 means accepted, not delivered. |
+| "Unable to download SITI data" in the error table | The run continues with the files already received, so statements can use stale SITI data. Check `Sftp__HostKeySha256` ("Host key could not be verified" means it differs from the server's), the `SITI FTP` row, the account's rights and the network route to the SSH port. A data file whose download failed after its control file was removed stays on the server and is not retried; ask the sender to resend it. |
 
 Telemetry is best effort and not an audit store; the database error and log records remain authoritative.
 

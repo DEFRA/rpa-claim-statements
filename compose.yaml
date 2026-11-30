@@ -10,6 +10,7 @@ x-app-environment: &app-environment
   APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING:-}
   Mail__Enabled: ${Mail__Enabled:-false}
   Mail__ManagedIdentityClientId: ${Mail__ManagedIdentityClientId:-}
+  Sftp__HostKeySha256: ${Sftp__HostKeySha256:-}
 
 # The database CS.Folders paths must be the container paths on the right.
 x-app-volumes: &app-volumes

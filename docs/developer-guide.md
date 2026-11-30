@@ -30,7 +30,7 @@ Paths are relative to `RPA.ClaimStatements`:
 | `Generator/Services/StartupChecks.cs` | Checks that run before any work in both applications: connection string, working root, optional local migrations. |
 | `Generator/GeneratorServices.cs` | The Unity registrations shared by the Generator and the Web application. |
 | `Generator/Components/PowerPlant.cs` | The orchestration of one run: `Activate(statementType, maximumBatchSize)`. |
-| `Generator/Components/PumpingStation` | Imports: managed FTP (`FTPService`), SITI, XB, DAX AP and AR files. |
+| `Generator/Components/PumpingStation` | Imports: managed SFTP (`FTPService`), SITI, XB, DAX AP and AR files. |
 | `Generator/Components/FuelTank` | Data retrieval for statements. |
 | `Generator/Components/Turbine` | Statement generation: XML, XSLT, DOCX, HTML and PDF (`TransformService`), validation and logging. |
 | `Generator/Components/TrackingStation` | The tracking report and its e-mail. |
@@ -180,8 +180,8 @@ multi-tenant `TenantId`.
   (`RequiresWeasyPrint` attribute), not failed. A skipped run therefore says nothing about PDF output; run the tests in
   the container image or on a machine with WeasyPrint before changing the renderer.
 - **Not covered by tests or verification:** a real SQL Server (collation, precision, concurrency), a real Entra
-  sign-in, Azure resources, the Azure Monitor and Data Protection integrations against real services, FTP against the
-  partner server, live Graph/Exchange mail delivery, and PDF parity with the original output.
+  sign-in, Azure resources, the Azure Monitor and Data Protection integrations against real services, SFTP against the
+  real server, live Graph/Exchange mail delivery, and PDF parity with the original output.
 - **Keep the suite small.** Test our own behaviour: business rules, the authorization matrix, binding and
   anti-forgery, startup validation, the PDF pipeline. Do not add tests for framework or library behaviour (path
   normalisation, static files, token validation), markup details, or counts of model members; the migrations are the
@@ -195,8 +195,13 @@ multi-tenant `TenantId`.
 - The Generation Log page's manual-upload form posts to `Home/Upload`, and the Error page's Force Generation control
   targets `Home/ForceGeneration`. Neither action exists in the source, so both return 404. They were not invented
   during the migration.
-- Plain FTP (binary, passive) is retained for SITI, matching the previous setting; TLS or SFTP was not added. Masks
-  match file names case-insensitively with `*` and `?`; other WinSCP mask syntax is not supported. All control files are
+- SITI files are fetched over SFTP (SSH.NET) with the password from the `SITI FTP` row in `CS.Folders`; the host may
+  carry a port (`host:2222`, default 22). The server's host key is pinned: `Sftp__HostKeySha256` holds its SHA256
+  fingerprint and is the only SFTP setting that is not in the database. `FTPService.CreateClient` reads it and accepts
+  a connection only when the key the server presents matches (it ignores the `SHA256:` prefix and padding). If the
+  variable is missing it throws before connecting; never change this to trust any key, because the credentials would
+  then go to whoever answers. What the value is and how operators get it: README "SITI SFTP host key". Masks match
+  file names case-insensitively with `*` and `?`; other WinSCP mask syntax is not supported. All control files are
   downloaded and removed remotely before any data file, and local files are replaced only after a complete download.
 - Named mutexes coordinate runs per host only; do not run overlapping Generator jobs or replicas.
 - Static asset URLs must match the case of the published file names (Linux file names are case-sensitive).

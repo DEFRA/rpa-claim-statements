@@ -50,6 +50,7 @@ needs (feature switches, folders, transformations, conversion rates, scheme year
 | `CLAIMSTATEMENTS_ROOT` | Required absolute path of the working folder that holds `Templates`, `XML`, `DOCX`, `HTML`, `PDF` and `Uploads`. A missing, blank or relative value stops startup. The images set `/var/lib/claimstatements/work`. |
 | `Mail__Enabled` | Sends the tracking report through Microsoft Graph. Defaults to `false` when unset; any other value must be `true` or `false`. |
 | `Mail__ManagedIdentityClientId` | Client ID (GUID) of the user-assigned managed identity that sends the mail. Required when mail is enabled; attach it to both the Web app and the Generator job. The sender mailbox and recipient are the `Email Account` value in `CS.Configuration`. See the [operator guide](./docs/operator-guide.md#tracking-mail-platform-prerequisites). |
+| `Sftp__HostKeySha256` | Required when `SITI Load` is `Active`: the SHA256 fingerprint of the SITI SFTP server's host key. It is not a password and not a secret. See [SITI SFTP host key](#siti-sftp-host-key) for what it is and where to get it. Both the Web app and the Generator job need it. |
 | `AzureAd__TenantId`, `AzureAd__ClientId` | Web only. Required. The tenant must be this organisation's tenant GUID, not `common`, `organizations` or `consumers`. |
 | `AzureAd__ClientCredentials__0__SourceType`, `AzureAd__ClientCredentials__0__ClientSecret` | Web only. The credential for the confidential client, for example `ClientSecret` plus a Key Vault secret reference. |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | Optional. Telemetry is off unless it is set. `ApplicationInsights__ConnectionString` is the alternative; the former wins. |
@@ -88,6 +89,26 @@ names are `RPA.ClaimStatements.Web` and `RPA.ClaimStatements.Generator`. Export 
 `CLAIMSTATEMENTS_ROOT`; they must be valid for the operating system the application runs on (Linux paths in the
 containers). The Generator's `ALL` command creates the working subfolders; with `BPS` or `XB` they must exist.
 
+### SITI SFTP host key
+
+The SITI files are downloaded over SFTP. The connection settings come from the `SITI FTP` row in the `CS.Folders`
+table: host (optionally with a port, `host:2222`; the default is 22), user name, password, remote path and file mask.
+The one thing that does **not** come from the database is the server's identity, set with `Sftp__HostKeySha256`:
+
+- **What it is:** the fingerprint of the public host key that the SFTP server presents when a client connects. The
+  application compares it with what the server presents and refuses to connect if they differ, so the user name and
+  password are never sent to an impostor (a man-in-the-middle). Plain FTP had no such check.
+- **What to put there:** the SHA256 fingerprint, for example `SHA256:a+96wrLkhX1zkVGNTUA6wYueGStmms4pk/1Ej8W7/Fc`.
+  The `SHA256:` prefix and the trailing `=` are optional; the comparison is case-sensitive. It is public information,
+  so it is an ordinary setting, not a Key Vault secret. It is different for each server, so each environment has its own.
+- **Where to get it:** ask the owner of the SFTP server. To read it from the server, run
+  `ssh-keyscan -t ed25519 <host> | ssh-keygen -lf -` and compare the result with a value from a trusted source.
+- **If it is missing:** the download fails before it connects, with a message naming `Sftp__HostKeySha256`. If it does
+  not match, the message is "Host key could not be verified". In both cases the error is written to the error table
+  as "Unable to download SITI data" and the run continues with the files it already has.
+- **It is only needed when `SITI Load` is `Active`.** The Web app and the Generator job both run the import, so set it
+  on both. Update it if the server's host key changes.
+
 ## Running the Generator
 
 ```powershell
@@ -103,7 +124,7 @@ dotnet RPA.ClaimStatements.Generator.dll I        # imports only
   telemetry is flushed first.
 - Exit code **0** means the processing call returned normally, not that every statement succeeded: check the
   application error and log records and the outputs.
-- Each run imports SITI (managed FTP), XB, DAX AP and DAX AR files, generates statements (only when `Generation`
+- Each run imports SITI (managed SFTP), XB, DAX AP and DAX AR files, generates statements (only when `Generation`
   is `Active`), publishes the PDFs and reports tracking results (mail is optional and off by default). Mutexes give per-host coordination only, not
   exclusion across container replicas or jobs.
 
