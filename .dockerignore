@@ -16,6 +16,7 @@
 !RPA.ClaimStatements/RPA.ClaimStatements.Generator/**/*.cs
 !RPA.ClaimStatements/RPA.ClaimStatements.Generator/RPA.ClaimStatements.Generator.csproj
 !RPA.ClaimStatements/RPA.ClaimStatements.Generator/Rendering/render_pdf.py
+!RPA.ClaimStatements/RPA.ClaimStatements.Generator/Scripts/move-dax-ap.sh
 !RPA.ClaimStatements/RPA.ClaimStatements.Generator/XSLT/ClaimXSLT.xslt
 !RPA.ClaimStatements/RPA.ClaimStatements.Generator/XSLT/ClaimXSLTXB.xslt
 **/bin/**

@@ -32,6 +32,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="RPA.ClaimStatements.Generator.Tests" />
     <Content Include="Rendering\render_pdf.py" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Scripts\move-dax-ap.sh" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <Content Include="XSLT\*.xslt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

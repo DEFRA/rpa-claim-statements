@@ -31,6 +31,7 @@ Paths are relative to `RPA.ClaimStatements`:
 | `Generator/GeneratorServices.cs` | The Unity registrations shared by the Generator and the Web application. |
 | `Generator/Components/PowerPlant.cs` | The orchestration of one run: `Activate(statementType, maximumBatchSize)`. |
 | `Generator/Components/PumpingStation` | Imports: managed SFTP (`FTPService`), SITI, XB, DAX AP and AR files. |
+| `Generator/Scripts` | `move-dax-ap.sh`: the DAX AP mover, run as its own scheduled job (see the operator guide). |
 | `Generator/Components/FuelTank` | Data retrieval for statements. |
 | `Generator/Components/Turbine` | Statement generation: XML, XSLT, DOCX, HTML and PDF (`TransformService`), validation and logging. |
 | `Generator/Components/TrackingStation` | The tracking report and its e-mail. |
@@ -204,6 +205,11 @@ multi-tenant `TenantId`.
   file names case-insensitively with `*` and `?`; other WinSCP mask syntax is not supported. All control files are
   downloaded and removed remotely before any data file, and local files are replaced only after a complete download.
 - Named mutexes coordinate runs per host only; do not run overlapping Generator jobs or replicas.
+- `Scripts/move-dax-ap.sh` is a busybox `sh` script and has no unit tests; test it in the Generator image. Mount two
+  temporary folders, run `docker run --rm -v <src>:/src -v <dst>:/dst -e DAX_AP_SOURCE=/src -e DAX_AP_TARGET=/dst
+  -e DAX_AP_STABLE_SECONDS=1 --entrypoint sh <image> /app/Scripts/move-dax-ap.sh`, and check a recent match, a file
+  older than yesterday, a non-matching file, a read-only target (exit 1, source kept) and a file that is still
+  growing. `.gitattributes` keeps `*.sh` files on LF line endings; a CRLF script fails in the container.
 - Static asset URLs must match the case of the published file names (Linux file names are case-sensitive).
 - Old libraries remain by decision: EPPlus 4.5.3.3 (the last LGPL release), CsvHelper 2.16.3, NUnit 3.14, the Unity
   container, jQuery 1.10.2 and Bootstrap 3.0.0 (end of life, with known medium-severity advisories). Larger refactors

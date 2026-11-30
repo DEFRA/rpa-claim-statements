@@ -91,6 +91,32 @@ accepted, not delivered. A failed send writes a warning to the console and to te
 exit code does not change. With `Mail__Enabled` unset or `false`, nothing is sent and nothing is logged as an error.
 To check delivery, use a test mailbox; a live send needs separate approval.
 
+### DAX AP mover job
+
+DAX writes the AP files to its own folder; this job hands completed files to the folder the importer reads. It
+replaces `DAXAPFileTransfer.ps1`, which ran as a Windows scheduled task on the old Web server.
+
+| Setting | Value |
+|---|---|
+| Image and command | The Generator image, with the command overridden to `sh /app/Scripts/move-dax-ap.sh` (the image entrypoint is the Generator). It needs no other setting and no identity beyond the storage access below. |
+| Schedule | Its own cron schedule, independent of the Generator job and earlier than it. Use parallelism 1 and no retries that could overlap runs. Container schedules are in UTC. |
+| `DAX_AP_SOURCE` | Required. The folder DAX writes to (a mounted share folder). |
+| `DAX_AP_TARGET` | Required. The same folder as the `DAX AP Inbound` row in `CS.Folders`. |
+| `DAX_AP_PATTERN` | Optional, default `DAXAP_BPS*_ClmStmt_*.csv`, case-insensitive. |
+| `DAX_AP_STABLE_SECONDS` | Optional, default 60: the wait between file-size checks. |
+
+Mount only the two folders, with `subPath` volumes on the share that holds them (not the whole share, which also holds
+other finance content). The identity needs read and delete rights on the source and write rights on the target.
+
+The script moves only files that match the pattern and were modified since the start of yesterday (UTC; older files are
+reported and left alone). For each file it waits until the size stops changing, copies it to `<name>.part` in the
+target folder, compares the copy, renames it in place so the importer never sees a partial file, and then deletes the
+source. Do not set the `DAX AP Inbound` mask to `*`, which would also match the temporary `.part` files.
+
+Exit code 0 means done (including "No files found"), 1 means at least one file failed (the source is kept), and 2 means
+a bad setting. Alert on a failed job execution; a missing file produces no failure, so use a separate alert if files
+are expected by a certain time.
+
 ### Storage
 
 The application uses ordinary file paths, so mount Azure Files (or another supported storage) at the paths the

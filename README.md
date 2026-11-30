@@ -232,6 +232,8 @@ production. See the [operator guide](./docs/operator-guide.md) for the runbook.
   existing share owned by another team; the platform and database owners arrange mount access.
 - **Shared keys and telemetry:** configure `DataProtection__*` and, optionally, the telemetry settings above.
 - **Generator:** run as a job with the arguments `BPS N`, `XB N`, `ALL N` or `I`. Do not run overlapping jobs.
+- **DAX AP mover:** a second, scheduled job runs `/app/Scripts/move-dax-ap.sh` from the same Generator image (see the
+  [operator guide](./docs/operator-guide.md#dax-ap-mover-job)). It replaces the former Windows scheduled task.
 - **Mail:** keep `Mail__Enabled=false` until the [Exchange and platform prerequisites](./docs/operator-guide.md#tracking-mail-platform-prerequisites)
   are met. Graph uses the managed identity and needs no mail secret.
 - **Secrets:** inject the SQL credentials (if any) and client credential from Key Vault as secrets.
@@ -251,3 +253,19 @@ production. See the [operator guide](./docs/operator-guide.md) for the runbook.
 | Missing templates or XSLT | Templates come from `$CLAIMSTATEMENTS_ROOT/Templates`; the XSLT ships in the application folder. |
 | Generator image: usage and exit code 2 | Supply arguments: `BPS N`, `XB N`, `ALL N` or `I`. |
 | Docker build cannot restore packages | Set `NUGET_SOURCE` to a reachable package source. |
+
+## Retired components (reported, not verified)
+
+The application team reports that two integrations outside this solution are retired. Nothing was removed or changed
+in this repository, so each can be revived.
+
+- **Cross-border feed.** `RPA.ClaimStatements.CrossBorder` holds the two SQL scripts of the system that produced the XB
+  CSV file. They are not built or deployed. The application's own XB import and XB statement generation remain in the
+  code: they run only when `XB Load` is `Active` in `CS.Configuration`, read the `XB Inbound` and `XB Archive` folders
+  from `CS.Folders`, and need `ClaimTemplateXB.docx`.
+- **FDMR.** `RPA.ClaimStatements.FDMR` holds `LoadExtract.sql`, which exported an extract to the FDMR system. The
+  application never calls it. The `FDMR.Extract` table and entity remain in the model and the migration baseline and
+  are unused. The `FDMReduction` fields on the statements are payment data and are unrelated.
+
+Neither is part of the container images or the Azure deployment. If either is confirmed still in use, it needs its own
+owner, hosting and file route.
