@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using NUnit.Framework;
-using OfficeOpenXml;
+using RPA.ClaimStatements.TestSupport;
 using RPA.ClaimStatements.Generator.Context;
 using RPA.ClaimStatements.Generator.Models.Entities.CS;
 using RPA.ClaimStatements.Generator.Services;
@@ -67,15 +67,10 @@ namespace RPA.ClaimStatements.Web.Tests.Services
 
         static MemoryStream Workbook(params object[][] rows)
         {
-            using (var workbook = new ExcelPackage())
-            {
-                var sheet = workbook.Workbook.Worksheets.Add("First");
-                for (int row = 0; row < rows.Length; row++)
-                    for (int column = 0; column < rows[row].Length; column++)
-                        sheet.Cells[row + 1, column + 1].Value = rows[row][column];
-                workbook.Workbook.Worksheets.Add("Ignored").Cells[1, 1].Value = "9999999999";
-                return new MemoryStream(workbook.GetAsByteArray());
-            }
+            var stream = new MemoryStream();
+            stream.Write(SpreadsheetFixture.Create(rows, new[] { new object[] { "9999999999" } }));
+            stream.Position = 0;
+            return stream;
         }
 
         static IFormFile Upload(Stream stream)

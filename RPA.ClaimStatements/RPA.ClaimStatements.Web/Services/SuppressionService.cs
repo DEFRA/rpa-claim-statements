@@ -1,4 +1,3 @@
-using OfficeOpenXml;
 using RPA.ClaimStatements.Generator.Context;
 using Microsoft.EntityFrameworkCore;
 using RPA.ClaimStatements.Generator.Models.Entities.CS;
@@ -57,41 +56,23 @@ namespace RPA.ClaimStatements.Web.Services
 
             DataTable bulkTable = new DataTable("BulkSource");
 
-            bool firstRowIsHeader = false;
-
-            FileInfo existingfile = new FileInfo(filepath);
-
-            ExcelPackage ePack = new ExcelPackage(existingfile);
-            ExcelWorksheet ws = ePack.Workbook.Worksheets.First();
-
-            for (int xx = 1; xx <= ws.Dimension.End.Column; xx++)
+            using (var stream = File.OpenRead(filepath))
+            using (var reader = SpreadsheetInput.Open(stream))
             {
-                string data = "";
-                if (ws.Cells[1, xx].Value != null)
+                if (!reader.Read())
+                    throw new InvalidDataException("The suppression workbook must contain a first row.");
+                for (int column = 0; column < reader.FieldCount; column++)
                 {
-                    data = ws.Cells[1, xx].Value.ToString();
-
-                    string columnName = firstRowIsHeader ? data : "column" + xx.ToString();
-                    bulkTable.Columns.Add(columnName);
+                    if (reader.GetValue(column) != null)
+                        bulkTable.Columns.Add("column" + (column + 1));
                 }
-            }
-
-            int first = firstRowIsHeader ? 2 : 1;
-
-            for (int excelRow = first; excelRow <= ws.Dimension.End.Row; excelRow++)
-            {
-                DataRow rw = bulkTable.NewRow();
-                bulkTable.Rows.Add(rw);
-
-                for (int excelCol = 1; excelCol <= ws.Dimension.End.Column; excelCol++)
+                do
                 {
-                    string data = "";
-                    if (ws.Cells[excelRow, excelCol].Value != null)
-                    {
-                        data = ws.Cells[excelRow, excelCol].Value.ToString();
-                    }
-                    rw[excelCol - 1] = data;
-                }
+                    DataRow rw = bulkTable.NewRow();
+                    bulkTable.Rows.Add(rw);
+                    for (int column = 0; column < reader.FieldCount; column++)
+                        rw[column] = SpreadsheetInput.Text(reader, column);
+                } while (reader.Read());
             }
 
             fileService.Delete(filepath);

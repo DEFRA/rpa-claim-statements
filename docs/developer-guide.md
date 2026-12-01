@@ -211,7 +211,11 @@ multi-tenant `TenantId`.
   older than yesterday, a non-matching file, a read-only target (exit 1, source kept) and a file that is still
   growing. `.gitattributes` keeps `*.sh` files on LF line endings; a CRLF script fails in the container.
 - Static asset URLs must match the case of the published file names (Linux file names are case-sensitive).
-- Old libraries remain by decision: EPPlus 4.5.3.3 (the last LGPL release), CsvHelper 2.16.3, NUnit 3.14, the Unity
+- Spreadsheets are read with ExcelDataReader (MIT) through `SpreadsheetInput`, which accepts `.xlsx` only (no `.xls` or
+  `.xlsb`). It registers the code page provider because ExcelDataReader needs code page 1252 even for XLSX files.
+  Cell values are passed on as `ToString()`, so the importers' existing parsing applies (a date-formatted cell reaches
+  them as a date string).
+- Old libraries remain by decision: CsvHelper 2.16.3, NUnit 3.14, the Unity
   container, jQuery 1.10.2 and Bootstrap 3.0.0 (end of life, with known medium-severity advisories). Larger refactors
   were intentionally not done: replacing Unity, separating the Web project's reference to the Generator executable, and
   upgrading the front-end assets.

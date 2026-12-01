@@ -19,6 +19,11 @@ The solution is `RPA.ClaimStatements/RPA.ClaimStatements.sln`:
 | `RPA.ClaimStatements.Generator.Tests`, `RPA.ClaimStatements.Web.Tests` | NUnit tests. |
 | `PdfCompare` | Standalone Node.js utility that compares PDF content between two builds (see the developer guide). |
 
+## Spreadsheet inputs
+
+DAX AR imports and Web bulk-suppression uploads read `.xlsx` workbooks with ExcelDataReader. Formula results must
+be cached in the file, because the application does not calculate formulas. See the operator guide for the details.
+
 ## Build and test
 
 Run from the `RPA.ClaimStatements` folder with the .NET 10 SDK:

@@ -22,6 +22,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\RPA.ClaimStatements.Generator.Tests\TestSupport\SpreadsheetFixture.cs" Link="TestSupport\SpreadsheetFixture.cs" />
     <Content Include="..\RPA.ClaimStatements.Web\wwwroot\Scripts\jquery-1.10.2.js" Link="wwwroot\Scripts\jquery-1.10.2.js" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\RPA.ClaimStatements.Web\wwwroot\Content\bootstrap.css;..\RPA.ClaimStatements.Web\wwwroot\Content\bootstrap-theme.css;..\RPA.ClaimStatements.Web\wwwroot\Content\Site.css" Link="wwwroot\Content\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\RPA.ClaimStatements.Web\wwwroot\fonts\glyphicons-halflings-regular.eot;..\RPA.ClaimStatements.Web\wwwroot\fonts\glyphicons-halflings-regular.svg;..\RPA.ClaimStatements.Web\wwwroot\fonts\glyphicons-halflings-regular.ttf;..\RPA.ClaimStatements.Web\wwwroot\fonts\glyphicons-halflings-regular.woff" Link="wwwroot\fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

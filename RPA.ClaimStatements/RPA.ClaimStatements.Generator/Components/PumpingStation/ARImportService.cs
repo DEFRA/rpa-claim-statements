@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
-using OfficeOpenXml;
 using RPA.ClaimStatements.Generator.Models.Entities.DAX;
 using System.Threading;
 using RPA.ClaimStatements.Generator.Context;
@@ -70,8 +69,6 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 
                     List<string> bpsCodes = db.SchemeCodes.AsNoTracking().Select(x => x.SchemeCodeName).ToList();
 
-                    bool firstRowIsHeader = true;
-
                     string[] files;
 
                     files = Directory.GetFiles(folder.Path, folder.Mask);
@@ -90,41 +87,31 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
                         Models.Entities.CS.Monitor monitor = new Models.Entities.CS.Monitor(monitorService.GetMonitorProcessId("Import DAX AR"), string.Format(info.Name));
                         monitorService.CreateMonitor(monitor);
                                                 
-                        ExcelPackage ePack = new ExcelPackage(info);
-
-                        ExcelWorksheet sheet1 = ePack.Workbook.Worksheets.First();
-
-                        for (int xx = 1; xx <= 20; xx++)
+                        using (var stream = File.OpenRead(info.FullName))
+                        using (var reader = SpreadsheetInput.Open(stream))
                         {
-                            string data = "";
-                            if (sheet1.Cells[1, xx].Value != null)
+                            bool firstSheet = true;
+                            do
                             {
-                                data = sheet1.Cells[1, xx].Value.ToString();
-
-                                string columnName = "column" + xx.ToString();
-                                arTable.Columns.Add(columnName);
-                            }
-                        }
-                        
-                        foreach (ExcelWorksheet sheet in ePack.Workbook.Worksheets)
-                        {
-                            int first = firstRowIsHeader ? 2 : 1;
-
-                            for (int excelRow = first; excelRow <= sheet.Dimension.End.Row; excelRow++)
-                            {
-                                DataRow rw = arTable.NewRow();
-                                arTable.Rows.Add(rw);
-
-                                for (int excelCol = 1; excelCol <= 20; excelCol++)
+                                if (!reader.Read())
+                                    throw new InvalidDataException("Every DAX AR worksheet must contain a header row.");
+                                if (firstSheet)
                                 {
-                                    string data = "";
-                                    if (sheet.Cells[excelRow, excelCol].Value != null)
+                                    for (int column = 0; column < 20; column++)
                                     {
-                                        data = sheet.Cells[excelRow, excelCol].Value.ToString();
+                                        if (column < reader.FieldCount && reader.GetValue(column) != null)
+                                            arTable.Columns.Add("column" + (column + 1));
                                     }
-                                    rw[excelCol - 1] = data;
+                                    firstSheet = false;
                                 }
-                            }
+                                while (reader.Read())
+                                {
+                                    DataRow rw = arTable.NewRow();
+                                    arTable.Rows.Add(rw);
+                                    for (int column = 0; column < 20; column++)
+                                        rw[column] = SpreadsheetInput.Text(reader, column);
+                                }
+                            } while (reader.NextResult());
                         }
 
                         foreach (DataRow row in arTable.Rows)

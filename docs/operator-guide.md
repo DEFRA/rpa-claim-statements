@@ -188,6 +188,14 @@ Entra portal. Never paste tokens, authorization codes or credentials into ticket
    acceptance has not been done.
 9. Review the logs, telemetry ingestion and alerts you intend to rely on.
 
+### Spreadsheet import compatibility
+
+AR imports and suppression uploads need `.xlsx` workbooks (not `.xls` or `.xlsb`) with cached formula results. AR
+reads every worksheet, including hidden ones, and skips the header row of each; suppression reads only the first
+worksheet and treats its first row as data. Keep the expected column positions. A date-formatted cell is read as a
+date string, so the AR date columns work as text or as dates. Check the AR error table for failed files; a failed file
+is not archived.
+
 ## Routine health checks and diagnosis
 
 | Symptom | Check |

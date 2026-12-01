@@ -5,7 +5,7 @@ using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Moq;
 using NUnit.Framework;
-using OfficeOpenXml;
+using RPA.ClaimStatements.TestSupport;
 using RPA.ClaimStatements.Generator.Components.PumpingStation;
 using RPA.ClaimStatements.Generator.Context;
 using RPA.ClaimStatements.Generator.Models.Entities.CS;
@@ -13,6 +13,8 @@ using RPA.ClaimStatements.Generator.Models.Entities.DAX;
 using RPA.ClaimStatements.Generator.Services;
 using RPA.ClaimStatements.Generator.Tests.TestSupport;
 using Monitor = RPA.ClaimStatements.Generator.Models.Entities.CS.Monitor;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Spreadsheet;
 
 namespace RPA.ClaimStatements.Generator.Tests.Components.PumpingStation
 {
@@ -85,18 +87,9 @@ namespace RPA.ClaimStatements.Generator.Tests.Components.PumpingStation
 
         void WriteWorkbook(params object[][][] sheets)
         {
-            using (var workbook = new ExcelPackage())
-            {
-                for (int i = 0; i < sheets.Length; i++)
-                {
-                    var sheet = workbook.Workbook.Worksheets.Add("Sheet" + (i + 1));
-                    for (int column = 1; column <= 20; column++) sheet.Cells[1, column].Value = "Header" + column;
-                    for (int row = 0; row < sheets[i].Length; row++)
-                        for (int column = 0; column < 20; column++)
-                            sheet.Cells[row + 2, column + 1].Value = sheets[i][row][column];
-                }
-                workbook.SaveAs(new FileInfo(source));
-            }
+            var header = Enumerable.Range(1, 20).Select(index => (object)("Header" + index)).ToArray();
+            var rows = sheets.Select(sheet => new[] { header }.Concat(sheet).ToArray()).ToArray();
+            File.WriteAllBytes(source, SpreadsheetFixture.Create(rows));
         }
 
         [Test]
@@ -201,6 +194,22 @@ namespace RPA.ClaimStatements.Generator.Tests.Components.PumpingStation
             folders.VerifyNoOtherCalls();
             files.VerifyNoOtherCalls();
             monitors.VerifyNoOtherCalls();
+            errors.VerifyNoOtherCalls();
+        }
+
+        [Test]
+        public void Import_HiddenWorksheet_IsImported_AndNumericAmountIsRead()
+        {
+            var numeric = Row("00123");
+            numeric[14] = -12.5d;
+            WriteWorkbook(new[] { Row() }, new[] { numeric });
+            using (var document = SpreadsheetDocument.Open(source, true))
+                document.WorkbookPart.Workbook.GetFirstChild<Sheets>().Elements<Sheet>().Last().State = SheetStateValues.Hidden;
+
+            service.Import();
+
+            Assert.That(added.Single(x => x.InvoiceNumber == "00123").L_LineAmount, Is.EqualTo(12.5m));
+            Assert.That(events, Is.EqualTo(new[] { "start", "save", "archive", "end" }));
             errors.VerifyNoOtherCalls();
         }
     }
