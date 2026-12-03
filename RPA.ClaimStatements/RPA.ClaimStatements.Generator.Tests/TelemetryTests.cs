@@ -33,7 +33,7 @@ namespace RPA.ClaimStatements.Generator.Tests
             var imports = new Mock<IPumpingStation>();
             var tracking = new Mock<ITrackingStation>();
             var plant = new PowerPlant(db.Object, imports.Object, Mock.Of<IFuelTank>(),
-                Mock.Of<ITurbine>(), tracking.Object, Mock.Of<IConfigurationService>(), Mock.Of<IFolderService>());
+                Mock.Of<ITurbine>(), tracking.Object, Mock.Of<IConfigurationService>(), Mock.Of<IFolderService>(), Mock.Of<IRunLock>());
 
             if (canConnect)
                 plant.Activate("I");

@@ -22,7 +22,7 @@ namespace RPA.ClaimStatements.Generator.Tests.Components
             db.Setup(context => context.GetPendingMigrations()).Returns(new[] { "20261119134049_InitialCreate" });
             var imports = new Mock<IPumpingStation>();
             var plant = new PowerPlant(db.Object, imports.Object, Mock.Of<IFuelTank>(), Mock.Of<ITurbine>(),
-                Mock.Of<ITrackingStation>(), Mock.Of<IConfigurationService>(), Mock.Of<IFolderService>());
+                Mock.Of<ITrackingStation>(), Mock.Of<IConfigurationService>(), Mock.Of<IFolderService>(), Mock.Of<IRunLock>());
 
             var error = Assert.Throws<InvalidOperationException>(() => plant.Activate("I"));
 

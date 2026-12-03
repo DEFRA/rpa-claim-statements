@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Moq;
 using NUnit.Framework;
 using RPA.ClaimStatements.Generator.Models.Entities.CS;
+using RPA.ClaimStatements.Generator.Services;
 using static RPA.ClaimStatements.Web.Tests.Pages.OperatorPageHost;
 
 namespace RPA.ClaimStatements.Web.Tests.Pages
@@ -334,6 +335,20 @@ namespace RPA.ClaimStatements.Web.Tests.Pages
             using var response = await Send(method, "/Import/Import");
             Assert.That(response.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
             host.Station.Verify(s => s.Activate(), Times.Once);
+        }
+
+        [Test]
+        public async Task Import_And_Trigger_WhenAnotherRunHoldsTheLock_RedirectWithoutAnError()
+        {
+            host.Lock.Setup(l => l.Acquire()).Throws(new RunInProgressException());
+            host.Plant.Setup(p => p.Activate(It.IsAny<string>(), It.IsAny<int>())).Throws(new RunInProgressException());
+
+            using var import = await host.Client.GetAsync("/Import/Import");
+            using var trigger = await host.Client.PostAsync("/Home/Trigger", new FormUrlEncodedContent(await Antiforgery()));
+
+            Assert.That(import.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            Assert.That(trigger.StatusCode, Is.EqualTo(HttpStatusCode.Redirect));
+            host.Station.Verify(s => s.Activate(), Times.Never);
         }
 
         [TestCase("BPS", "synthetic-BPS")]

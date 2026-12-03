@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using System.Threading;
 using RPA.ClaimStatements.Generator.Components.PumpingStation.BulkInsert;
 using RPA.ClaimStatements.Generator.Components.PumpingStation.Serializer;
 
@@ -25,8 +24,6 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
         ISerializer<AP> serializer;
         IBulkInsert<AP> bulkInsert;
         IMonitorService monitorService;
-
-        const string apMutexId = "676DFF3F-C7F4-4E0F-BE5D-1CC7CE3373CD";
         
         public APImportService(IClaimStatementsContext context, IConfigurationService configurationService, IFolderService folderService,
             IErrorService errorService, IFileService fileService, IMonitorService monitorService, ISerializer<AP> serializer, IBulkInsert<AP> bulkInsert)
@@ -43,22 +40,7 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 
         public void Import()
         {
-            Mutex mutex = new Mutex(false, string.Format(@"Global\CSG_{0}", apMutexId));
-
-            try
-            {
-                try
-                {
-                    mutex.WaitOne();
-                }
-                catch (AbandonedMutexException) { }
-
-                ImportAP();
-            }
-            finally
-            {
-                mutex.ReleaseMutex();
-            }
+            ImportAP();
         }
 
         private void ImportAP()

@@ -48,6 +48,7 @@ namespace RPA.ClaimStatements.Web.Tests.Pages
         internal readonly Mock<IClaimStatementsContext> Context = new Mock<IClaimStatementsContext>();
         internal readonly Mock<IPowerPlant> Plant = new Mock<IPowerPlant>();
         internal readonly Mock<IPumpingStation> Station = new Mock<IPumpingStation>();
+        internal readonly Mock<IRunLock> Lock = new Mock<IRunLock>();
         internal readonly Mock<ISuppressionService> Bulk = new Mock<ISuppressionService>();
         internal readonly Mock<ISampleService> Sample = new Mock<ISampleService>();
         internal readonly Mock<ISampleXBService> SampleXB = new Mock<ISampleXBService>();
@@ -96,6 +97,7 @@ namespace RPA.ClaimStatements.Web.Tests.Pages
                     services.AddSingleton(Context.Object);
                     services.AddSingleton(Plant.Object);
                     services.AddSingleton(Station.Object);
+                    services.AddSingleton(Lock.Object);
                     services.AddSingleton(Bulk.Object);
                     services.AddSingleton(Sample.Object);
                     services.AddSingleton(SampleXB.Object);

@@ -204,7 +204,13 @@ multi-tenant `TenantId`.
   then go to whoever answers. What the value is and how operators get it: README "SITI SFTP host key". Masks match
   file names case-insensitively with `*` and `?`; other WinSCP mask syntax is not supported. All control files are
   downloaded and removed remotely before any data file, and local files are replaced only after a complete download.
-- Named mutexes coordinate runs per host only; do not run overlapping Generator jobs or replicas.
+- Run exclusion is the SQL application lock `CSG-run` (`SqlRunLock`, `sp_getapplock` with an exclusive, session-owned
+  lock and a zero timeout). `PowerPlant.Activate` holds it for the imports and the generation, and the Web Import page
+  takes it around `PumpingStation.Activate`; take it only at those entry points, never inside `PumpingStation`, because
+  locks held by two sessions conflict even within one process. `IRunLockHandle.EnsureHeld` is checked before each
+  statement type. The importers no longer have their own mutexes. `SqlRunLock` has no unit tests because it needs a real
+  SQL Server; to check it, acquire twice against a SQL Server (the second attempt must throw `RunInProgressException`),
+  `KILL` the holding session (`EnsureHeld` must throw and the lock must be free) and dispose (the lock must be free).
 - `Scripts/move-dax-ap.sh` is a busybox `sh` script and has no unit tests; test it in the Generator image. Mount two
   temporary folders, run `docker run --rm -v <src>:/src -v <dst>:/dst -e DAX_AP_SOURCE=/src -e DAX_AP_TARGET=/dst
   -e DAX_AP_STABLE_SECONDS=1 --entrypoint sh <image> /app/Scripts/move-dax-ap.sh`, and check a recent match, a file

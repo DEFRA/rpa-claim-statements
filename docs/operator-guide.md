@@ -31,7 +31,7 @@ Two images are built from one Dockerfile (see the README): the Web application (
 |---|---|
 | Web app | One container, external HTTPS-only ingress targeting HTTP 8080, non-root. Keep `ASPNETCORE_ENVIRONMENT=Production` (the image default). |
 | Generator | A Container Apps job running `dotnet RPA.ClaimStatements.Generator.dll`, with the arguments `BPS N`, `XB N`, `ALL N` or `I`. It has no ingress. |
-| Replicas | Use one Web replica unless concurrent generation has been assessed: the Generator's mutexes coordinate within one host only, so two replicas, or a Web-triggered run and a job, can process the same imports twice. Do not run overlapping jobs. |
+| Replicas | Web replicas, Generator jobs and Web triggers are serialised by a SQL application lock (see Concurrency below), so extra replicas can no longer process the same data twice. Each replica still needs its own memory for PDF rendering. |
 | Configuration | Environment variables from the README table. The platform team supplies the values. |
 | Storage | Persistent storage mounted at the `CS.Folders` paths and read-only at `$CLAIMSTATEMENTS_ROOT/Templates` (see below). |
 | Database | The database team owns the schema, the `CS.Folders` paths and the adoption and migration steps. |
@@ -224,8 +224,14 @@ Telemetry is best effort and not an audit store; the database error and log reco
   migrations.
 - **Scaling:** see the replica guidance above. CPU and memory for the Generator job also bound the PDF renderer, which
   starts one Python process per statement.
-- **Concurrency:** schedule jobs so that two runs never overlap, and avoid triggering generation from the Web
-  application while a job is running.
+- **Concurrency:** one run (imports plus generation) at a time across all containers. The run takes the SQL application
+  lock `CSG-run` on its own database session and holds it until it ends. A second Generator job, Web trigger or Web import
+  started meanwhile is refused immediately: the job logs "Another claim statement run is in progress" and exits with
+  code 1 (alert on a failed execution), and the Web page redirects with that message. Nothing queues, so schedule jobs so
+  that they do not normally overlap. A crashed or restarted container frees the lock by itself when its SQL session
+  ends; there is no lock to clear by hand. The runtime identity needs no extra permission. If the SQL session is lost
+  during a run, the run stops before its next statement type with "The run lock was lost". Long runs hold one idle SQL
+  connection; if the platform drops idle connections, that shows as the same message.
 
 ### Rollback checklist
 

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RPA.ClaimStatements.Generator.Components.FuelTank;
 using RPA.ClaimStatements.Generator.Components.PumpingStation;
 using RPA.ClaimStatements.Generator.Components.TrackingStation;
@@ -9,7 +9,6 @@ using System;
 using System.Diagnostics;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 
 namespace RPA.ClaimStatements.Generator.Components
 {
@@ -22,10 +21,10 @@ namespace RPA.ClaimStatements.Generator.Components
         ITrackingStation trackingStation;
         IConfigurationService configurationService;
         IFolderService folderService;
-        const string csgMutexId = "2F56AE60-350C-4AA2-B69D-9C661B04AE1F";
+        IRunLock runLock;
 
         public PowerPlant(IClaimStatementsContext context, IPumpingStation pumpingStation, IFuelTank fuelTank, ITurbine turbine, ITrackingStation trackingStation,
-            IConfigurationService configurationService, IFolderService folderService)
+            IConfigurationService configurationService, IFolderService folderService, IRunLock runLock)
         {
             this.db = context;
             this.pumpingStation = pumpingStation;
@@ -34,6 +33,7 @@ namespace RPA.ClaimStatements.Generator.Components
             this.trackingStation = trackingStation;
             this.configurationService = configurationService;
             this.folderService = folderService;
+            this.runLock = runLock;
         }
 
         public void Activate(string statementType, int maximumBatchSize = 0)
@@ -62,20 +62,14 @@ namespace RPA.ClaimStatements.Generator.Components
 
             EnsureSchemaContract();
 
-            pumpingStation.Activate();
-
-            if (maximumBatchSize > 0 && configurationService.IsActive("Generation"))
+            // One lock covers the imports and the generation, so an ALL run and a BPS or XB run (or an import from the
+            // Web page) can never process the same data at the same time, in this container or in any other.
+            using (var run = runLock.Acquire())
             {
-                Mutex mutex = new Mutex(false, string.Format(@"Global\CSG_{0}_{1}", statementType, csgMutexId));
+                pumpingStation.Activate();
 
-                try
+                if (maximumBatchSize > 0 && configurationService.IsActive("Generation"))
                 {
-                    try
-                    {
-                        mutex.WaitOne();
-                    }
-                    catch (AbandonedMutexException) { }
-
                     if (statementType == "ALL")
                     {
                         folderService.CheckCreateWorking();
@@ -84,19 +78,17 @@ namespace RPA.ClaimStatements.Generator.Components
 
                         foreach (string statement in statements)
                         {
+                            run.EnsureHeld();
                             var fuel = fuelTank.Fill(statement, maximumBatchSize);
                             turbine.Generate(fuel, statement);
                         }
                     }
                     else
                     {
+                        run.EnsureHeld();
                         var fuel = fuelTank.Fill(statementType, maximumBatchSize);
                         turbine.Generate(fuel, statementType);
                     }
-                }
-                finally
-                {
-                    mutex.ReleaseMutex();
                 }
             }
 

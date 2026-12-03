@@ -62,6 +62,7 @@ namespace RPA.ClaimStatements.Generator
             container.RegisterType<ILogService, LogService>();
             container.RegisterType<IDateService, DateService>();
             container.RegisterType<IBuildService, BuildService>();
+            container.RegisterType<IRunLock, SqlRunLock>();
         }
     }
 }

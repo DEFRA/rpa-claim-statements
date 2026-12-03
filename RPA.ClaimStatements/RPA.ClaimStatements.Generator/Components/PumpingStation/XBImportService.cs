@@ -11,7 +11,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.EntityFrameworkCore;
-using System.Threading;
 
 namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 {
@@ -26,8 +25,6 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
         ISerializer<XBData> serializer;
         IBulkInsert<XB> xbBulkInsert;
         IBulkInsert<XBData> xbDataBulkInsert;
-
-        const string apMutexId = "FD4F74C2-C9F1-42E3-8642-021404584A1B";
         
         public XBImportService(IClaimStatementsContext context, IConfigurationService configurationService, IFolderService folderService,
             IErrorService errorService, IFileService fileService, IMonitorService monitorService, ISerializer<XBData> serializer, IBulkInsert<XB> xbBulkInsert, 
@@ -46,22 +43,7 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 
         public void Import()
         {
-            Mutex mutex = new Mutex(false, string.Format(@"Global\CSG_{0}", apMutexId));
-
-            try
-            {
-                try
-                {
-                    mutex.WaitOne();
-                }
-                catch (AbandonedMutexException) { }
-
-                ImportXB();
-            }
-            finally
-            {
-                mutex.ReleaseMutex();
-            }
+            ImportXB();
         }
 
         private void ImportXB()

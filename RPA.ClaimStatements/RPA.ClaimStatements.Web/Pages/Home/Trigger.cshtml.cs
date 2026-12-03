@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RPA.ClaimStatements.Generator.Components;
+using RPA.ClaimStatements.Generator.Services;
 
 namespace RPA.ClaimStatements.Web.Pages.Home
 {
@@ -15,7 +16,15 @@ namespace RPA.ClaimStatements.Web.Pages.Home
         {
             if (maximumBatchSize > 0)
             {
-                powerPlant.Activate(StatementTypes, maximumBatchSize);
+                try
+                {
+                    powerPlant.Activate(StatementTypes, maximumBatchSize);
+                }
+                catch (RunInProgressException busy)
+                {
+                    TempData["Message"] = busy.Message;
+                    return RedirectToPage("/Home/Index");
+                }
             }
 
             TempData["Message"] = "Generation complete";

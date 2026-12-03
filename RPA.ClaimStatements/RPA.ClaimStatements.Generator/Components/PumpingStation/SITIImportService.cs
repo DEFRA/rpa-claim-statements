@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading;
 using RPA.ClaimStatements.Generator.Components.PumpingStation.Maps;
 using RPA.ClaimStatements.Generator.Components.PumpingStation.Serializer;
 using RPA.ClaimStatements.Generator.Components.PumpingStation.BulkInsert;
@@ -28,8 +27,6 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 
         string controlPrefix = "CTL_";
 
-        const string sitiMutexId = "5C45109B-C89C-4B25-AF6A-98A2325EE4B0";
-
         public SITIImportService(IClaimStatementsContext context, IFTPService ftpService, IConfigurationService configurationService, IFolderService folderService,
             IErrorService errorService, IFileService fileService, IMonitorService monitorService, ISerializer<Claim> serializer, ISITIBulkInsertContainer sitiBulkInsertContainer)
         {
@@ -46,22 +43,7 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 
         public void Import()
         {
-            Mutex mutex = new Mutex(false, string.Format(@"Global\CSG_{0}", sitiMutexId));
-
-            try
-            {
-                try
-                {
-                    mutex.WaitOne();
-                }
-                catch (AbandonedMutexException) { }
-
-                ImportSITI();
-            }
-            finally
-            {
-                mutex.ReleaseMutex();
-            }
+            ImportSITI();
         }
 
         private void ImportSITI()

@@ -6,7 +6,6 @@ using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
 using RPA.ClaimStatements.Generator.Models.Entities.DAX;
-using System.Threading;
 using RPA.ClaimStatements.Generator.Context;
 using RPA.ClaimStatements.Generator.Services;
 
@@ -21,8 +20,6 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
         IFileService fileService;
         IMonitorService monitorService;
 
-        const string arMutexId = "E1F813C0-9843-48C8-937D-E5F93BC8D64B";        
-
         public ARImportService(IClaimStatementsContext context, IConfigurationService configurationService, IFolderService folderService, IErrorService errorService, IFileService fileService, IMonitorService monitorService)
         {
             this.db = context;
@@ -35,22 +32,7 @@ namespace RPA.ClaimStatements.Generator.Components.PumpingStation
 
         public void Import()
         {
-            Mutex mutex = new Mutex(false, string.Format(@"Global\CSG_{0}", arMutexId));
-
-            try
-            {
-                try
-                {
-                    mutex.WaitOne();
-                }
-                catch (AbandonedMutexException) { }
-                
-                ImportAR();
-            }
-            finally
-            {
-                mutex.ReleaseMutex();
-            }
+            ImportAR();
         }
 
         private void ImportAR()

@@ -130,8 +130,9 @@ dotnet RPA.ClaimStatements.Generator.dll I        # imports only
 - Exit code **0** means the processing call returned normally, not that every statement succeeded: check the
   application error and log records and the outputs.
 - Each run imports SITI (managed SFTP), XB, DAX AP and DAX AR files, generates statements (only when `Generation`
-  is `Active`), publishes the PDFs and reports tracking results (mail is optional and off by default). Mutexes give per-host coordination only, not
-  exclusion across container replicas or jobs.
+  is `Active`), publishes the PDFs and reports tracking results (mail is optional and off by default). Only one run (imports plus generation) can be
+  active at a time: a SQL application lock is taken for the whole run, so a second Generator job, a Web trigger or a Web import
+  started meanwhile is refused at once with "Another claim statement run is in progress" (the job exits with code 1).
 
 ## Run locally
 
@@ -236,7 +237,8 @@ production. See the [operator guide](./docs/operator-guide.md) for the runbook.
   (`XML`, `DOCX`, `HTML`, `PDF`, `Uploads`) can stay on the container filesystem. The final PDF destination may be an
   existing share owned by another team; the platform and database owners arrange mount access.
 - **Shared keys and telemetry:** configure `DataProtection__*` and, optionally, the telemetry settings above.
-- **Generator:** run as a job with the arguments `BPS N`, `XB N`, `ALL N` or `I`. Do not run overlapping jobs.
+- **Generator:** run as a job with the arguments `BPS N`, `XB N`, `ALL N` or `I`. A second run started while one is active is refused,
+  so schedule runs so that they do not overlap.
 - **DAX AP mover:** a second, scheduled job runs `/app/Scripts/move-dax-ap.sh` from the same Generator image (see the
   [operator guide](./docs/operator-guide.md#dax-ap-mover-job)). It replaces the former Windows scheduled task.
 - **Mail:** keep `Mail__Enabled=false` until the [Exchange and platform prerequisites](./docs/operator-guide.md#tracking-mail-platform-prerequisites)
