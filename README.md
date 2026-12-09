@@ -8,7 +8,8 @@ See the project wiki for more information: https://dev.azure.com/defradev/Defra%
 **Azure deployment and PDF output parity with the original application have not been verified.**
 
 For maintenance and handover, see the [developer guide](./docs/developer-guide.md) and the
-[operator guide](./docs/operator-guide.md).
+[operator guide](./docs/operator-guide.md). The Definition of Done evidence (validation, integrations, known
+limitations, version) is in the [handover package](./docs/handover/README.md).
 
 The solution is `RPA.ClaimStatements/RPA.ClaimStatements.sln`:
 

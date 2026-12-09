@@ -41,7 +41,7 @@ Two images are built from one Dockerfile (see the README): the Web application (
 | Need | Requirement |
 |---|---|
 | SQL | The runtime UAMI is a database user with least-privilege access to the application's schemas. Connection string: `Server=<sql-endpoint>;Database=<database>;Authentication=Active Directory Managed Identity;User Id=<uami-client-id>;Encrypt=Mandatory;TrustServerCertificate=False`. `User Id` is the identity's client ID, not its object or resource ID. |
-| Schema changes | A separate deployment identity with DDL rights runs the migration bundle. The runtime identity must not have DDL rights. |
+| Schema changes | A separate deployment identity with DDL rights runs the migration bundle. The runtime identity must not have DDL rights, but it **must be able to SELECT from dbo.__EFMigrationsHistory**. Without that permission the application cannot see the applied migrations and refuses to run, reporting every migration as pending (seen in the local test). Grant it after the adoption script or the bundle has created the table. |
 | Key Vault secrets | ACA resolves Key Vault secret references through its configured identity. Do not pass unresolved vault URLs as settings. The application itself does not read Key Vault secrets. |
 | Data Protection | The UAMI named in `DataProtection__ManagedIdentityClientId` has Storage Blob Data Contributor on the key-ring container and Key Vault Crypto User on the key. |
 | Telemetry | The UAMI named in `Telemetry__ManagedIdentityClientId` has Monitoring Metrics Publisher on Application Insights. Without it, connection-string-only ingestion needs local authentication enabled. |

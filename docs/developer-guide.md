@@ -67,7 +67,8 @@ The schema is managed with EF Core migrations in `Generator/Context/Migrations`.
 - **Existing databases (SIT, UAT, Production, local).** Do not run `InitialCreate` against them. First compare the
   database (tables, columns, types, constraint and index names) with `InitialCreate`, then run
   `Database/adopt-existing-database.sql` once. It only records `InitialCreate` as applied. Until then the application
-  reports the pending migration and does no work.
+  reports the pending migration and does no work. The runtime login also needs SELECT on dbo.__EFMigrationsHistory:
+  without it every migration is reported as pending even after the script ran.
 - **Changing the schema.** Change the model, add a migration and commit it. The unit test `HasPendingModelChanges`
   fails when the model has changes no migration covers.
 
