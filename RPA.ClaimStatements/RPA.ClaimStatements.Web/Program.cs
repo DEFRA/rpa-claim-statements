@@ -37,6 +37,13 @@ builder.Services.Configure<CookieAuthenticationOptions>(CookieAuthenticationDefa
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         return Task.CompletedTask;
     };
+
+    // Session inactivity timeout + forced re-authentication (DDTS NFR). Sliding expiration renews
+    // the cookie on activity but lets it lapse after the configured idle period, at which point the
+    // next request is challenged through Entra ID again. See AuthenticationSessionConfiguration for
+    // the configuration key and default.
+    options.ExpireTimeSpan = AuthenticationSessionConfiguration.GetInactivityTimeout(builder.Configuration);
+    options.SlidingExpiration = true;
 });
 
 builder.Services.AddAuthorization();
